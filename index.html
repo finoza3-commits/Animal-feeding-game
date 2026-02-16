@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>เกมป้อนอาหารสัตว์ จับเวลา 10 วิ!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-top: #86efac;
+            --bg-bottom: #fef08a;
+            --primary: #f43f5e;
+            --text-dark: #1e293b;
+        }
+
+        body { font-family: 'Sarabun', sans-serif; background: linear-gradient(135deg, var(--bg-top) 0%, var(--bg-bottom) 100%); min-height: 100vh; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; overflow: hidden; touch-action: manipulation;}
+        
+        /* แถบสะสมดาว (ซ้ายบน) */
+        .score-board { position: absolute; top: 15px; left: 20px; background: rgba(255,255,255,0.9); padding: 5px 15px; border-radius: 20px; font-size: 20px; font-weight: bold; color: #d97706; box-shadow: 0 4px 6px rgba(0,0,0,0.05); z-index: 20;}
+
+        /* แถบจับเวลา (ขวาบน) */
+        .timer-board { position: absolute; top: 15px; right: 20px; background: rgba(255,255,255,0.9); padding: 5px 15px; border-radius: 20px; font-size: 20px; font-weight: bold; color: #3b82f6; box-shadow: 0 4px 6px rgba(0,0,0,0.05); z-index: 20; transition: 0.3s;}
+        
+        /* เอฟเฟกต์ตอนเวลาใกล้หมด */
+        .timer-warning { color: #ef4444; animation: pulseTime 0.5s infinite alternate; background: #fee2e2; border: 2px solid #ef4444;}
+        @keyframes pulseTime { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+        .header { background: white; padding: 15px 30px; border-radius: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); text-align: center; width: 100%; max-width: 600px; box-sizing: border-box; z-index: 10; margin-top: 50px;}
+        .header h1 { font-family: 'Mali', cursive; color: var(--primary); margin: 0 0 5px 0; font-size: 24px; }
+        .instruction { font-size: 20px; font-weight: bold; color: var(--text-dark); margin: 0; }
+        .target-number { font-size: 36px; color: #be123c; background: #ffe4e6; padding: 0 15px; border-radius: 15px;}
+
+        .animal-zone { margin-top: 20px; position: relative; text-align: center; z-index: 5; }
+        .animal-emoji { font-size: 130px; cursor: pointer; user-select: none; transition: 0.1s; display: inline-block;}
+        .counter-badge { position: absolute; top: 0; right: -20px; background: #fbbf24; color: white; font-size: 32px; font-weight: bold; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 4px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.2); font-family: 'Mali', cursive; }
+
+        .foods-in-belly { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; width: 120px; pointer-events: none; opacity: 0.8;}
+        .food-mini { font-size: 25px; margin: -8px; animation: popIn 0.3s ease-out; }
+
+        .ground-zone { margin-top: auto; margin-bottom: 40px; display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; max-width: 500px; z-index: 5; }
+        .food-item { font-size: 65px; cursor: pointer; user-select: none; transition: transform 0.1s; background: rgba(255,255,255,0.6); border-radius: 50%; width: 85px; height: 85px; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 10px rgba(0,0,0,0.05); animation: float 3s ease-in-out infinite alternate; border: 3px solid white;}
+        .food-item:active { transform: scale(0.8); }
+        .food-item.hidden { opacity: 0; pointer-events: none; transform: scale(0); transition: 0.3s; }
+
+        .plus-one { position: absolute; color: #10b981; font-weight: bold; font-size: 30px; font-family: 'Mali', cursive; pointer-events: none; animation: floatUp 1s ease-out forwards; z-index: 50; text-shadow: 2px 2px 0 #fff;}
+
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: 0.3s; }
+        .overlay.show { opacity: 1; pointer-events: auto; }
+        .win-box { background: white; padding: 40px; border-radius: 30px; text-align: center; transform: scale(0.8); transition: 0.4s cubic-bezier(0.4, 0.2, 0.2, 1); box-shadow: 0 20px 40px rgba(0,0,0,0.2);}
+        .overlay.show .win-box { transform: scale(1); }
+        .win-box h2 { font-family: 'Mali', cursive; color: #10b981; font-size: 36px; margin: 0 0 10px 0; }
+        .btn-play-again { background: var(--primary); color: white; border: none; padding: 15px 30px; font-size: 20px; font-family: 'Mali', cursive; border-radius: 20px; cursor: pointer; margin-top: 20px; box-shadow: 0 5px 15px rgba(244, 63, 94, 0.3); transition: 0.2s;}
+        .btn-play-again:active { transform: scale(0.9); }
+
+        .confetti { position: absolute; width: 10px; height: 10px; z-index: 90; animation: fall linear forwards; border-radius: 2px;}
+
+        @keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.3); } 100% { transform: scale(1); } }
+        @keyframes float { 0% { transform: translateY(0px) rotate(-5deg); } 100% { transform: translateY(-15px) rotate(5deg); } }
+        @keyframes eatAnim { 0%, 100% { transform: scale(1) translateY(0); } 50% { transform: scale(1.1) translateY(-20px); } }
+        @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-50px); opacity: 0; } }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+        
+        .eat-action { animation: eatAnim 0.3s ease-out; }
+        .credit { position: absolute; bottom: 10px; color: #475569; font-size: 12px; text-align: center; width: 100%; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+    <div class="score-board">⭐ <span id="starCount">0</span></div>
+    
+    <div class="timer-board" id="timerBoard">⏳ <span id="timeDisplay">10</span> วิ</div>
+
+    <div class="header">
+        <h1>🐾 ป้อนอาหารสัตว์จับเวลา!</h1>
+        <p class="instruction">ช่วยป้อน <span id="foodName">กล้วย</span> ให้ <span id="animalName">ลิงจ๋อ</span> <br><span class="target-number" id="targetNumDisplay">5</span> ชิ้นนะจ๊ะ!</p>
+    </div>
+
+    <div class="animal-zone" id="animalZone">
+        <div class="animal-emoji" id="animalEmoji">🐵</div>
+        <div class="foods-in-belly" id="foodsInBelly"></div>
+        <div class="counter-badge" id="counterDisplay">0</div>
+    </div>
+
+    <div class="ground-zone" id="groundZone"></div>
+
+    <div class="credit">Made with ❤️ by <strong>[Ni.Noi]</strong></div>
+
+    <div class="overlay" id="winOverlay">
+        <div class="win-box">
+            <div style="font-size: 60px; margin-bottom: 10px;" id="winEmoji">😋</div>
+            <h2 id="winTitle">อิ่มจังเลย!</h2>
+            <p id="winDesc" style="font-size: 20px; color: #64748b; margin-top:0;">หนูนับเลขเก่งมากๆ เลยจ้า</p>
+            <button class="btn-play-again" id="playAgainBtn" onclick="startNewGame()">👉 เล่นด่านต่อไป 👈</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
